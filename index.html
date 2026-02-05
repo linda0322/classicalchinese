@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSE 文言閱讀理解</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        @font-face {
+            font-family: 'Iansui';
+            src: url('https://cdn.jsdelivr.net/gh/ButTaiwan/iansui@9d9a8e68bf1e138dd91e562eeff28d95bca33196/fonts/ttf/Iansui-Regular.ttf') format('truetype');
+            font-display: swap;
+        }
+
+        @font-face {
+            font-family: 'Cubic11';
+            src: url('https://cdn.jsdelivr.net/gh/ACh-K/Cubic-11@90bc0e197c4db0fc8c75fe30c2d82dea03da707e/fonts/ttf/Cubic_11.ttf') format('truetype');
+            font-display: swap;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-image: url('https://raw.githubusercontent.com/linda0322/writingcloud/refs/heads/main/Sky.png');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-color: #38C0FF;
+            color: #2c2c2c;
+            min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
+            margin: 0;
+        }
+
+        .iansui-font { font-family: 'Iansui', serif; }
+        .cubic-font { font-family: 'Cubic11', sans-serif; }
+
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(12px);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.1);
+        }
+
+        .classical-text {
+            font-family: 'Iansui', serif;
+            line-height: 1.8;
+            letter-spacing: 0.05em;
+            font-size: 1.4rem;
+        }
+
+        .glossary-term {
+            border-bottom: 2px dashed #4a90e2;
+            cursor: help;
+            position: relative;
+            color: #1a3a5f;
+            transition: all 0.2s;
+        }
+
+        .glossary-term:hover {
+            background-color: rgba(74, 144, 226, 0.15);
+            color: #000;
+        }
+
+        .level-card {
+            background: rgba(255, 255, 255, 0.9);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            cursor: pointer;
+            border-radius: 20px;
+        }
+
+        .level-card:hover {
+            transform: translateY(-8px);
+            background: white;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.15);
+        }
+
+        .back-btn {
+            background: white;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            color: #38C0FF;
+        }
+
+        .back-btn:hover {
+            background: #f8fafc;
+            transform: scale(1.05) translateX(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.12);
+        }
+
+        .vocab-input {
+            border-bottom: 2px solid #38C0FF;
+            background: transparent;
+            width: 140px;
+            text-align: center;
+            outline: none;
+            color: #1e40af;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .translation-textarea {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.5);
+            border: 2px solid #38C0FF;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 8px;
+            outline: none;
+            resize: vertical;
+            transition: all 0.2s;
+        }
+
+        .translation-textarea:focus {
+            background: white;
+            box-shadow: 0 0 10px rgba(56, 192, 255, 0.3);
+        }
+
+        .correct-ans { color: #10b981; border-color: #10b981; }
+        .wrong-ans { color: #ef4444; border-color: #ef4444; }
+
+        .fade-in {
+            animation: fadeIn 0.5s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        #tooltip {
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+            transform: translate(-50%, -10px);
+        }
+
+        .option-btn {
+            display: block;
+            width: 100%;
+            text-align: left;
+            padding: 12px 20px;
+            margin-bottom: 8px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            transition: all 0.2s;
+            background: white;
+        }
+
+        .option-btn.selected {
+            border-color: #38C0FF;
+            background-color: #effaff;
+        }
+
+        .option-btn.correct {
+            border-color: #10b981;
+            background-color: #ecfdf5;
+            color: #065f46;
+        }
+
+        .option-btn.wrong {
+            border-color: #ef4444;
+            background-color: #fef2f2;
+            color: #991b1b;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="max-w-3xl mx-auto px-4 py-12">
+        <header class="text-center mb-16">
+            <h1 class="text-5xl font-bold text-white drop-shadow-xl mb-4 cubic-font tracking-[0.2em] ml-[0.2em]">文言閱讀理解</h1>
+            <div class="inline-block px-4 py-1 bg-white/20 backdrop-blur-sm rounded-full">
+                <p class="text-white text-sm font-medium tracking-[0.3em] uppercase cubic-font">歷年題目一覧</p>
+            </div>
+        </header>
+
+        <div id="selection-view" class="fade-in">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8" id="level-list"></div>
+        </div>
+
+        <div id="reader-view" class="hidden fade-in">
+            <button onclick="showSelection()" class="back-btn mb-8 flex items-center px-6 py-3 rounded-full font-bold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 mr-2" fill="none" viewBox="0 0 24 24" stroke="#38C0FF">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span class="cubic-font text-xl tracking-wider">返回列表</span>
+            </button>
+
+            <article class="glass-panel p-10 shadow-2xl">
+                <div class="text-center mb-10 border-b border-stone-200 pb-8">
+                    <h2 id="article-title" class="text-4xl font-bold mb-3 text-stone-800 cubic-font"></h2>
+                    <p id="article-author" class="text-stone-500 font-medium tracking-widest cubic-font text-lg"></p>
+                </div>
+
+                <div id="article-content" class="classical-text mb-12 text-justify text-stone-900"></div>
+
+                <div class="mt-8 border-t border-stone-200 pt-8 flex flex-wrap justify-center gap-4">
+                    <button id="toggle-translation" style="background-color: #38C0FF;" class="text-white px-8 py-3 rounded-full font-bold shadow-lg hover:brightness-110 transition-all active:scale-95 cubic-font text-xl">
+                        切換白話翻譯
+                    </button>
+                    <button id="toggle-quiz" style="background-color: white; color: #38C0FF;" class="px-8 py-3 rounded-full font-bold shadow-lg hover:bg-stone-50 border border-[#38C0FF]/20 transition-all active:scale-95 cubic-font text-xl">
+                        開始練習題目
+                    </button>
+                </div>
+
+                <div id="article-translation" class="hidden mt-8 p-8 bg-white/60 rounded-2xl text-stone-700 iansui-font text-lg whitespace-pre-wrap leading-relaxed"></div>
+
+                <div id="quiz-section" class="hidden mt-8 p-8 bg-blue-50/50 rounded-2xl border border-blue-100">
+                    <h3 class="text-2xl font-bold mb-6 cubic-font" style="color: #38C0FF;">課後練習</h3>
+                    <div id="quiz-container"></div>
+                    <div class="mt-8 text-center">
+                        <button id="submit-vocab-quiz" style="background-color: #38C0FF;" class="hidden text-white px-8 py-3 rounded-full font-bold shadow-md hover:brightness-110 transition-all active:scale-95 cubic-font text-lg">檢查答案</button>
+                        <div id="final-score-box" class="hidden mt-6 p-6 bg-white rounded-2xl shadow-xl border-2 border-[#38C0FF]">
+                            <p class="cubic-font text-xl text-stone-600 mb-2">本次得分</p>
+                            <p class="cubic-font text-5xl font-bold text-[#38C0FF]"><span id="total-score-value">0</span> / 23</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <div id="tooltip" class="hidden fixed z-50 p-4 bg-stone-900/95 text-white text-base rounded-xl shadow-2xl max-w-xs cubic-font border border-white/20"></div>
+
+    <script>
+        const levelsData = [
+            {
+                id: 1,
+                levelName: "第一關：2012",
+                title: "五蠹（節錄）",
+                author: "韓非子",
+                content: "今有不才之子，父母怒之弗爲改，鄉人譙之弗爲動，師長教之弗爲變。夫以父母之愛、鄉人之行、師長之智，三美加焉，而終不動其脛毛，不改。州部之吏操官兵、推公法，而求索姦人，然後恐懼，變其節，易其行矣。故父母之愛不足以教子，必待州部之嚴刑者，民固驕於愛、聽於威矣。故十仞之城，<span class='glossary-term' data-note='魏文侯弟，善於攀躍。'>樓季</span>弗能踰者，峭也；千仞之山，<span class='glossary-term' data-note='跛足的母羊。'>跛牂</span>易牧者，夷也。故明王峭其法而嚴其刑也。布帛<span class='glossary-term' data-note='尋、常，古代長度單位，八尺爲一尋，兩尋爲一常。'>尋常</span>，庸人不釋；<span class='glossary-term' data-note='鑠金：熔化的黃金。鎰：古代重量單位，二十四兩爲一鎰。'>鑠金百鎰</span>，<span class='glossary-term' data-note='春秋時的大盜。'>盜跖</span>不掇。不必害則不釋尋常，必害手則不掇百溢，故明主必其誅也。是以賞莫如厚而信，使民利之；罰莫如重而必，使民畏之；法莫如一而固，使民知之。故主施賞不遷，行誅無赦，譽輔其賞，毀隨其罰，則賢不肖俱盡其力矣。",
+                translation: "現在有一位不成材的人，父母對他發怒，他不改正；鄉里責備他，他不為所動；師長教導他，他也不肯改變。用父母的慈愛、鄉里的行動、師長的智慧，三種美意施加於他身上，但始終不能動搖他腿上的一根毛，仍不改過。直到地方官吏帶領官兵，推行國法，搜捕作惡的人，他才感到恐懼，改變節操，改變行為。所以父母的慈愛不足夠教導子女，一定要依靠地方官吏施行嚴刑，百姓本來受到慈愛就會驕縱，對威勢才會聽從。因此，十仞高的城，樓季也不能超越，太陡峭了；千仞高的山，跛腳的母羊也易於放牧，因為平坦。所以英明的君主會使法律嚴峻，使刑罰嚴厲。幾尺的布帛，普通人都不會放棄，鎔化了的百鎰黃金，盜跖也不會拿取。不一定受傷害，少量的布匹也不放棄；雙手一定會受傷害，就不會拿取百鎰黃金。所以英明的君主一定會執行刑罰。因此獎賞最好是豐厚而信實，令百姓覺得有利；刑罰最好是嚴峻而果決，令百姓懼怕；法令最好與統一而肯定，令百姓有所認知。所以君主給予賞賜而不加改變，執行刑罰而不加赦免，用稱譽輔助獎賞，詆毀伴隨刑罰，則賢能和無才的人都會竭盡全力。",
+                vocabQuiz: {
+                    instruction: "試解釋以下文句中標有 ▲▲ 的字，並把答案寫在橫線上。（6 分）",
+                    questions: [
+                        { text: "州部之吏<span class='font-bold text-blue-900'>▲操▲</span>官兵、推公法。", answer: ["差使", "命令", "帶領"], wrongAnswers: ["訓練", "利用", "管理"] },
+                        { text: "民<span class='font-bold text-blue-900'>▲固▲</span>驕於愛、聽於威矣。", answer: ["本來", "固然", "一向"], wrongAnswers: ["必須", "習慣", "全部", "堅固", "固定"] },
+                        { text: "民固驕於愛、<span class='font-bold text-blue-900'>▲聽▲</span>於威矣。", answer: ["服從", "聽命", "聽從", "震懾", "屈服"], wrongAnswers: ["聆聽", "聽話"] },
+                        { text: "跛牂易牧者，<span class='font-bold text-blue-900'>▲夷▲</span>也。", answer: ["平坦", "平", "平地"], wrongAnswers: ["平穩", "夷平", "巒夷", "塞外"] },
+                        { text: "布帛尋常，<span class='font-bold text-blue-900'>▲庸人▲</span>不釋。", answer: ["普通人", "一般人", "常人"], wrongAnswers: ["平庸的人", "中庸的人", "僕人"] },
+                        { text: "鑠金百鎰，盜跖不<span class='font-bold text-blue-900'>▲掇▲</span>。", answer: ["拿", "取", "拾起", "撿起", "拿起", "拾", "撿"], wrongAnswers: ["盜取", "搶奪", "偷", "佔有", "收取"] }
+                    ],
+                    translationQuestion: {
+                        text: "三美加焉而終不動其脛毛。",
+                        instruction: "試根據文意，把以上文句譯為白話文。（3 分）",
+                        keywords: [
+                            ["三種美德", "三種美意", "三種美行", "三美"],
+                            ["最終", "始終", "到底", "最後"],
+                            ["動", "動搖", "改變"],
+                            ["腿", "腳", "脛"],
+                            ["毛", "毫毛"]
+                        ],
+                        reference: "三種美意施加於他身上，但最終也不能動他腿上的一根毛。"
+                    },
+                    multipleChoices: [
+                        {
+                            instruction: "作者以十仞之城和千仞之山為喻，說明什麼道理？（2 分）",
+                            options: [
+                                { label: "A", text: "立法必須峻而厲。" },
+                                { label: "B", text: "信賞必罰，沒有例外。" },
+                                { label: "C", text: "刑法條文必須統一而固定。" },
+                                { label: "D", text: "判刑必須按罪行大小而衡量輕重。" }
+                            ],
+                            correctIndex: 0
+                        },
+                        {
+                            instruction: "作者以布帛尋常和鑠金百鎰為喻，說明什麼道理？（2 分）",
+                            options: [
+                                { label: "A", text: "立法必須峻而厲。" },
+                                { label: "B", text: "信賞必罰，沒有例外。" },
+                                { label: "C", text: "刑法條文必須統一而固定。" },
+                                { label: "D", text: "判刑須按罪行大小而衡量輕重。" }
+                            ],
+                            correctIndex: 1
+                        },
+                        {
+                            instruction: "綜合全文，作者認為怎樣才可以令賢不肖俱盡其力？（2 分）",
+                            options: [
+                                { label: "A", text: "①、②" },
+                                { label: "B", text: "③、④" },
+                                { label: "C", text: "①、②、③" },
+                                { label: "D", text: "①、②、③、④" }
+                            ],
+                            notes: "① 立法必須峻而厲。<br>② 信賞必罰，沒有例外。<br>③ 刑法條文必須統一而固定。<br>④ 判刑須按罪行大小而衡量輕重。",
+                            correctIndex: 2
+                        },
+                        {
+                            instruction: "作者以「樓季」比喻哪一類人？（2 分）",
+                            options: [
+                                { label: "A", text: "諸侯的親屬。" },
+                                { label: "B", text: "善於攀躍的人。" },
+                                { label: "C", text: "負責執法的地方官吏。" },
+                                { label: "D", text: "常常挑戰法紀的百姓。" }
+                            ],
+                            correctIndex: 3
+                        }
+                    ],
+                    shortAnswerQuestion: {
+                        instruction: "作者以「跛牂」（跛腳的母羊）比喻哪一類人？（2 分）",
+                        keywords: {
+                            subjects: ["人", "平民", "百姓", "人士"],
+                            adjectives: ["循規蹈矩", "奉公守法", "安守法紀", "沒有膽量", "守法", "聽話", "順從"]
+                        },
+                        reference: "平日循規蹈矩的人 / 奉公守法的平民。"
+                    },
+                    contrastQuestion: {
+                        instruction: "作者在文中以「布帛」和什麼構成對比？試說明兩者如何構成對比關係。（4 分）",
+                        part1Keywords: ["鑠金", "鑠金百鎰", "熔化的黃金", "熔化了的黃金"],
+                        part2Keywords: {
+                            level3: ["不傷手", "傷手", "後果"],
+                            level2: ["便宜", "昂貴", "價值"],
+                            level1: ["嚴重程度", "偷竊"]
+                        },
+                        reference: "① 對比：鑠金 / 鑠金百鎰 / 熔化的黃金。 ② 說明：拿起布帛不會傷手，鑠金卻會，以拿取兩者的後果構成對比。"
+                    }
+                }
+            }
+        ];
+
+        let currentArticleId = null;
+        let selectedOptions = {}; 
+        const levelList = document.getElementById('level-list');
+        const readerView = document.getElementById('reader-view');
+        const selectionView = document.getElementById('selection-view');
+        const quizSection = document.getElementById('quiz-section');
+        const quizContainer = document.getElementById('quiz-container');
+        const tooltip = document.getElementById('tooltip');
+
+        function init() {
+            levelList.innerHTML = levelsData.map(level => `
+                <div onclick="openArticle(${level.id})" class="level-card p-8 shadow-xl border border-white/50">
+                    <span class="text-sm font-bold text-blue-500 uppercase tracking-widest cubic-font">${level.levelName}</span>
+                    <h3 class="text-3xl font-bold mt-3 text-stone-800 cubic-font">${level.title}</h3>
+                    <p class="text-stone-500 text-base mt-2 font-medium cubic-font opacity-80">${level.author}</p>
+                </div>
+            `).join('');
+
+            const showTooltip = (e, target) => {
+                const note = target.getAttribute('data-note');
+                tooltip.innerHTML = note;
+                tooltip.style.opacity = '1';
+                tooltip.classList.remove('hidden');
+                const rect = target.getBoundingClientRect();
+                tooltip.style.left = `${rect.left + (rect.width / 2)}px`;
+                tooltip.style.top = `${rect.top - 10}px`;
+                tooltip.style.transform = 'translate(-50%, -100%)';
+            };
+
+            const hideTooltip = () => {
+                tooltip.style.opacity = '0';
+                setTimeout(() => { if (tooltip.style.opacity === '0') tooltip.classList.add('hidden'); }, 200);
+            };
+
+            document.addEventListener('mouseover', (e) => { if (e.target.classList.contains('glossary-term')) showTooltip(e, e.target); });
+            document.addEventListener('mouseout', (e) => { if (e.target.classList.contains('glossary-term')) hideTooltip(); });
+        }
+
+        function openArticle(id) {
+            currentArticleId = id;
+            selectedOptions = {};
+            const article = levelsData.find(a => a.id === id);
+            if (!article) return;
+            document.getElementById('article-title').innerText = article.title;
+            document.getElementById('article-author').innerText = article.author;
+            document.getElementById('article-content').innerHTML = article.content;
+            document.getElementById('article-translation').innerHTML = article.translation;
+            document.getElementById('article-translation').classList.add('hidden');
+            quizSection.classList.add('hidden');
+            document.getElementById('final-score-box').classList.add('hidden');
+            renderVocabQuiz(article.vocabQuiz);
+            selectionView.classList.add('hidden');
+            readerView.classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function renderVocabQuiz(quiz) {
+            if (!quiz) return;
+            let html = `<div class="mb-10"><p class="text-xl font-bold mb-6 text-stone-800 iansui-font">1）${quiz.instruction}</p>`;
+            quiz.questions.forEach((q, idx) => {
+                html += `
+                    <div class="mb-4 flex items-center flex-wrap gap-2 text-lg iansui-font">
+                        <span>(${idx + 1}) ${q.text}</span>
+                        <input type="text" class="vocab-input iansui-font" id="vocab-ans-${idx}" placeholder="輸入解釋">
+                        <span id="feedback-${idx}" class="text-sm font-bold cubic-font ml-2"></span>
+                    </div>
+                `;
+            });
+            html += `</div>`;
+
+            if(quiz.translationQuestion) {
+                html += `
+                    <div class="mt-10 pt-8 border-t border-blue-100">
+                        <p class="text-xl font-bold mb-4 text-stone-800 iansui-font">2）${quiz.translationQuestion.instruction}</p>
+                        <p class="text-lg font-bold mb-4 text-blue-900 iansui-font tracking-widest underline underline-offset-8 decoration-blue-200">「${quiz.translationQuestion.text}」</p>
+                        <textarea id="trans-ans" class="translation-textarea iansui-font text-lg" rows="3" placeholder="請在此輸入白話翻譯..."></textarea>
+                        <div id="trans-feedback" class="hidden mt-4 p-4 rounded-xl iansui-font text-lg"></div>
+                    </div>
+                `;
+            }
+
+            if(quiz.multipleChoices) {
+                quiz.multipleChoices.forEach((mc, mcIdx) => {
+                    const qNum = 3 + mcIdx;
+                    html += `
+                        <div class="mt-10 pt-8 border-t border-blue-100">
+                            <p class="text-xl font-bold mb-4 text-stone-800 iansui-font">${qNum}）${mc.instruction}</p>
+                            ${mc.notes ? `<div class="mb-4 p-4 bg-white/40 rounded-lg text-stone-600 iansui-font text-lg leading-relaxed border border-stone-200">${mc.notes}</div>` : ''}
+                            <div id="mc-options-${mcIdx}">
+                                ${mc.options.map((opt, i) => `
+                                    <button onclick="selectMCOption(${mcIdx}, ${i})" class="option-btn iansui-font text-lg" id="opt-${mcIdx}-${i}">
+                                        <span class="font-bold mr-2">${opt.label}</span> ${opt.text}
+                                    </button>
+                                `).join('')}
+                            </div>
+                            <div id="mc-feedback-${mcIdx}" class="hidden mt-4 p-4 rounded-xl iansui-font text-lg"></div>
+                        </div>
+                    `;
+                });
+            }
+
+            if(quiz.shortAnswerQuestion) {
+                html += `
+                    <div class="mt-10 pt-8 border-t border-blue-100">
+                        <p class="text-xl font-bold mb-4 text-stone-800 iansui-font">7）${quiz.shortAnswerQuestion.instruction}</p>
+                        <textarea id="short-ans-7" class="translation-textarea iansui-font text-lg" rows="2" placeholder="請在此輸入答案..."></textarea>
+                        <div id="short-feedback-7" class="hidden mt-4 p-4 rounded-xl iansui-font text-lg"></div>
+                    </div>
+                `;
+            }
+
+            if(quiz.contrastQuestion) {
+                html += `
+                    <div class="mt-10 pt-8 border-t border-blue-100">
+                        <p class="text-xl font-bold mb-4 text-stone-800 iansui-font">8）${quiz.contrastQuestion.instruction}</p>
+                        <div class="mb-4">
+                            <label class="block text-lg font-bold mb-2 iansui-font text-stone-700">① 以布帛對比：</label>
+                            <input type="text" id="contrast-target" class="vocab-input iansui-font w-full" style="width: 100%; text-align: left; padding: 0 10px;" placeholder="對比對象">
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-lg font-bold mb-2 iansui-font text-stone-700">② 說明：</label>
+                            <textarea id="contrast-explanation" class="translation-textarea iansui-font text-lg" rows="3" placeholder="請在此輸入說明..."></textarea>
+                        </div>
+                        <div id="contrast-feedback-8" class="hidden mt-4 p-4 rounded-xl iansui-font text-lg"></div>
+                    </div>
+                `;
+            }
+
+            quizContainer.innerHTML = html;
+            document.getElementById('submit-vocab-quiz').classList.remove('hidden');
+        }
+
+        function selectMCOption(mcIdx, optIdx) {
+            selectedOptions[mcIdx] = optIdx;
+            const container = document.getElementById(`mc-options-${mcIdx}`);
+            const btns = container.querySelectorAll('.option-btn');
+            btns.forEach((btn, i) => {
+                btn.classList.toggle('selected', i === optIdx);
+            });
+        }
+
+        document.getElementById('submit-vocab-quiz').onclick = () => {
+            const article = levelsData.find(a => a.id === currentArticleId);
+            let score = 0;
+
+            // 1. 檢查解釋題
+            article.vocabQuiz.questions.forEach((q, idx) => {
+                const input = document.getElementById(`vocab-ans-${idx}`);
+                const feedback = document.getElementById(`feedback-${idx}`);
+                const val = input.value.trim();
+                
+                const isCorrect = q.answer.some(correct => val === correct || val.includes(correct)) && 
+                                 !q.wrongAnswers.some(wrong => val.includes(wrong));
+                
+                if (isCorrect && val.length > 0) {
+                    input.className = "vocab-input iansui-font correct-ans";
+                    feedback.innerText = "✓ 正確";
+                    feedback.className = "text-sm font-bold text-green-600 cubic-font";
+                    score += 1;
+                } else {
+                    input.className = "vocab-input iansui-font wrong-ans";
+                    feedback.innerText = `參考：${q.answer[0]}`;
+                    feedback.className = "text-sm font-bold text-red-600 cubic-font";
+                }
+            });
+
+            // 2. 檢查翻譯題
+            const transAns = document.getElementById('trans-ans');
+            const transFeedback = document.getElementById('trans-feedback');
+            const transVal = transAns.value.trim();
+            const tq = article.vocabQuiz.translationQuestion;
+            if(transVal) {
+                let hitCount = 0;
+                tq.keywords.forEach(group => { if(group.some(kw => transVal.includes(kw))) hitCount++; });
+                let transScore = hitCount >= 5 ? 3 : (hitCount >= 3 ? 2 : (hitCount >= 1 ? 1 : 0));
+                score += transScore;
+                transFeedback.classList.remove('hidden');
+                transFeedback.className = `mt-4 p-4 rounded-xl iansui-font text-lg ${transScore === 3 ? 'bg-green-100 text-green-800' : (transScore > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800')}`;
+                transFeedback.innerHTML = `${transScore === 3 ? '✓' : (transScore > 0 ? '△' : '✗')} 得分：${transScore}/3<br><span class="text-sm opacity-80">參考答案：${tq.reference}</span>`;
+            }
+
+            // 3. 檢查所有選擇題
+            if (article.vocabQuiz.multipleChoices) {
+                article.vocabQuiz.multipleChoices.forEach((mc, mcIdx) => {
+                    const feedback = document.getElementById(`mc-feedback-${mcIdx}`);
+                    const container = document.getElementById(`mc-options-${mcIdx}`);
+                    const btns = container.querySelectorAll('.option-btn');
+                    const userSel = selectedOptions[mcIdx];
+
+                    btns.forEach((btn, i) => {
+                        btn.classList.remove('selected');
+                        if(i === mc.correctIndex) btn.classList.add('correct');
+                        else if(i === userSel) btn.classList.add('wrong');
+                    });
+
+                    feedback.classList.remove('hidden');
+                    if(userSel === mc.correctIndex) {
+                        score += 2;
+                        feedback.innerText = "✓ 答案正確（2分）";
+                        feedback.className = "mt-4 p-4 rounded-xl iansui-font text-lg bg-green-100 text-green-800";
+                    } else {
+                        const correctLabel = mc.options[mc.correctIndex].label;
+                        feedback.innerText = `✗ 錯誤。參考答案：${correctLabel}`;
+                        feedback.className = "mt-4 p-4 rounded-xl iansui-font text-lg bg-red-100 text-red-800";
+                    }
+                });
+            }
+
+            // 4. 檢查跛牂題 (Short Answer 7)
+            const sa7 = document.getElementById('short-ans-7');
+            const sa7Feedback = document.getElementById('short-feedback-7');
+            if(sa7) {
+                const saVal = sa7.value.trim();
+                const kwSet = article.vocabQuiz.shortAnswerQuestion.keywords;
+                const hasSubject = kwSet.subjects.some(k => saVal.includes(k));
+                const hasAdjective = kwSet.adjectives.some(k => saVal.includes(k));
+                
+                let saScore = (hasSubject && hasAdjective) ? 2 : 0;
+                score += saScore;
+                
+                sa7Feedback.classList.remove('hidden');
+                sa7Feedback.className = `mt-4 p-4 rounded-xl iansui-font text-lg ${saScore === 2 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`;
+                sa7Feedback.innerHTML = `${saScore === 2 ? '✓' : '✗'} 得分：${saScore}/2<br><span class="text-sm opacity-80">參考答案：${article.vocabQuiz.shortAnswerQuestion.reference}</span>`;
+            }
+
+            // 5. 檢查對比題 (Question 8)
+            const targetInp = document.getElementById('contrast-target');
+            const explArea = document.getElementById('contrast-explanation');
+            const contrastFeedback = document.getElementById('contrast-feedback-8');
+            if(targetInp && explArea) {
+                const targetVal = targetInp.value.trim();
+                const explVal = explArea.value.trim();
+                const cq = article.vocabQuiz.contrastQuestion;
+                
+                let cScore = 0;
+                // Part 1: Contrast Target (1 mark)
+                if(cq.part1Keywords.some(k => targetVal.includes(k))) cScore += 1;
+                
+                // Part 2: Explanation (Max 3 marks)
+                let explScore = 0;
+                if(cq.part2Keywords.level3.every(k => explVal.includes(k)) || (explVal.includes("不傷手") && explVal.includes("傷手"))) {
+                    explScore = 3;
+                } else if(cq.part2Keywords.level2.some(k => explVal.includes(k))) {
+                    explScore = 2;
+                } else if(cq.part2Keywords.level1.some(k => explVal.includes(k))) {
+                    explScore = 1;
+                }
+                cScore += explScore;
+                score += cScore;
+
+                contrastFeedback.classList.remove('hidden');
+                contrastFeedback.className = `mt-4 p-4 rounded-xl iansui-font text-lg ${cScore === 4 ? 'bg-green-100 text-green-800' : (cScore > 0 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800')}`;
+                contrastFeedback.innerHTML = `${cScore === 4 ? '✓' : (cScore > 0 ? '△' : '✗')} 得分：${cScore}/4<br><span class="text-sm opacity-80">參考答案：${cq.reference}</span>`;
+            }
+
+            document.getElementById('total-score-value').innerText = score;
+            const scoreBox = document.getElementById('final-score-box');
+            scoreBox.classList.remove('hidden');
+            scoreBox.classList.add('fade-in');
+            scoreBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+
+        function showSelection() {
+            selectionView.classList.remove('hidden');
+            readerView.classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        document.getElementById('toggle-translation').onclick = () => document.getElementById('article-translation').classList.toggle('hidden');
+        document.getElementById('toggle-quiz').onclick = () => {
+            quizSection.classList.toggle('hidden');
+            if(!quizSection.classList.contains('hidden')) quizSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        };
+
+        init();
+    </script>
+</body>
+</html>
